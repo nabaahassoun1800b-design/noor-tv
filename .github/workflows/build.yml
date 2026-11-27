@@ -11,10 +11,30 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Ask for overlay permission
+        run: |
+          python3 - <<'PY'
+          p = 'noor-app/app/src/main/java/app/noortv/MainActivity.java'
+          s = open(p, encoding='utf-8').read()
+          mark = 'super.onCreate(b);'
+          assert mark in s
+          add = '''
+                  if (BuildConfig.REMINDERS && !android.provider.Settings.canDrawOverlays(this)) {
+                      try {
+                          startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                  Uri.parse("package:" + getPackageName())));
+                          finish();
+                          return;
+                      } catch (Exception e) {
+                          android.widget.Toast.makeText(this, "NO PERMISSION SCREEN", android.widget.Toast.LENGTH_LONG).show();
+                      }
+                  }'''
+          open(p, 'w', encoding='utf-8').write(s.replace(mark, mark + add, 1))
+          PY
       - name: Build
         working-directory: noor-app
         run: ./gradlew assembleRelease -Pnoor.lat=33.3152 -Pnoor.lon=44.3661 -Pnoor.method=3
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create apks noor-app/app/build/outputs/apk/*/release/*.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title apks --notes "Noor apps"
+        run: gh release create apks2 noor-app/app/build/outputs/apk/*/release/*.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title apks2 --notes "Noor apps"
